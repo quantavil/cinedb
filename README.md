@@ -10,10 +10,12 @@ Preact + TypeScript, built with Vite+ (`vp`), Bun as package manager. No backend
 
 - Search over title, original title, plot, cast, characters, keywords and directors. Typos are forgiven when nothing matches exactly. Search and filters cover the whole list; results show 500 per page.
 - Filters: Rating, Genre, Type, Rated (certificate), Language, Country, Votes, Year, and Sort. Tabs for All, Movies, Series, Watchlist, Seen. Everything is in the URL, so a view can be shared.
-- Detail view: cast with characters, keywords, awards, box office, seasons, rank change since last week, trailer link, similar titles.
+- Detail view: cast with characters, keywords, awards, box office, seasons, rank change since last week, trailer link, SeriesGraph ratings link (series), similar titles.
+- Surprise me: picks an unseen title from what you have marked, and says why.
 - Watchlist and seen marks and your default settings live in `localStorage`. Marks export and import as JSON from Settings.
 - Light and dark theme, installable, works offline after the first visit.
-- Keys: `/` search, `Esc` close, `←` `→` previous/next title, `w` watchlist, `s` seen.
+- Keys: `/` search, `Esc` back one title, then close, `←` `→` previous/next title, `w` watchlist, `s` seen, `r` surprise me.
+- On a card, a mouse gets watchlist and seen buttons (with Undo). On a phone, swipe sideways to step between titles.
 
 ## Data
 

@@ -38,7 +38,7 @@ async function lookup(ids: string[], prop: 'P4983' | 'P4947'): Promise<Map<strin
       if (attempt < 2) await sleep(2000 * 2 ** attempt);
     }
   }
-  throw new Error(`wikidata: ${lastErr}`);
+  throw new Error(`wikidata: ${String(lastErr)}`);
 }
 
 /**
@@ -64,7 +64,7 @@ export async function addTmdbIds(rows: Row[], previous: Map<string, number>): Pr
       try {
         for (const [k, v] of await lookup(part, prop)) found.set(k, v);
       } catch (e) {
-        console.warn(`${e}; keeping previous ids for ${part.length} titles`);
+        console.warn(`${String(e)}; keeping previous ids for ${part.length} titles`);
       }
       await sleep(500);
     }

@@ -90,7 +90,8 @@ export const DEFAULT: Query = {
 };
 
 export function filterTitles(all: Title[], q: Query, marks: Marks): Title[] {
-  const hits = q.q.trim() ? search(all, q.q) : null;
+  // punctuation alone, such as a half-typed "-word", is no query yet
+  const hits = /[\p{L}\p{N}]/u.test(q.q) ? search(all, q.q) : null;
   const out = all.filter((t) => {
     if (q.types && !(q.types & (1 << t.type))) return false;
     if (q.genres && (t.g & q.genres) !== q.genres) return false;

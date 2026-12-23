@@ -7,7 +7,7 @@ export default defineConfig({
   webServer: {
     command: 'bun run build && bunx vp preview --port 4173 --strictPort',
     url: 'http://localhost:4173',
-    reuseExistingServer: true,
+    reuseExistingServer: false, // a server already on the port may hold a stale build
   },
   use: { baseURL: 'http://localhost:4173' },
   projects: [

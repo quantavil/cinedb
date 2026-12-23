@@ -51,13 +51,13 @@ describe('surprise', () => {
   it('never suggests a seen title', () => {
     const a = mk('tt1'),
       b = mk('tt2');
-    const r = surprise([a, b], [a, b], { tt1: mark(a, 's', NOW) }, new Set(), NOW, () => 0);
+    const r = surprise([a, b], { tt1: mark(a, 's', NOW) }, new Set(), NOW, () => 0);
     expect(r?.title.id).toBe('tt2');
   });
 
   it('skips recent picks and returns undefined when nothing is left', () => {
     const a = mk('tt1');
-    expect(surprise([a], [a], {}, new Set(['tt1']), NOW)).toBeUndefined();
+    expect(surprise([a], {}, new Set(['tt1']), NOW)).toBeUndefined();
   });
 
   it('leans toward what the marked titles share', () => {
@@ -68,7 +68,7 @@ describe('surprise', () => {
     const filler = Array.from({ length: 20 }, (_, i) => mk(`tt${10 + i}`, { genres: ['Comedy'], rating: 70 }));
     const all = [likedA, likedB, horror, comedy, ...filler];
     const marks = { tt1: mark(likedA, 's', NOW), tt2: mark(likedB, 's', NOW) };
-    const r = surprise(all, all, marks, new Set(), NOW, () => 0);
+    const r = surprise(all, marks, new Set(), NOW, () => 0);
     expect(r?.title.id).toBe('tt3');
     expect(r?.why).toMatch(/Horror|Ari/);
   });
@@ -76,14 +76,14 @@ describe('surprise', () => {
   it('works with no marks and prefers quality', () => {
     const good = mk('tt1', { rating: 88 });
     const poor = mk('tt2', { rating: 45 });
-    const r = surprise([poor, good], [poor, good], {}, new Set(), NOW, () => 0);
+    const r = surprise([poor, good], {}, new Set(), NOW, () => 0);
     expect(r?.title.id).toBe('tt1');
   });
 
   it('varies with the random draw', () => {
     const ts = Array.from({ length: 30 }, (_, i) => mk(`tt${i}`, { rating: 80 - i * 0.1 }));
-    const first = surprise(ts, ts, {}, new Set(), NOW, () => 0)?.title.id;
-    const last = surprise(ts, ts, {}, new Set(), NOW, () => 0.999999)?.title.id;
+    const first = surprise(ts, {}, new Set(), NOW, () => 0)?.title.id;
+    const last = surprise(ts, {}, new Set(), NOW, () => 0.999999)?.title.id;
     expect(first).not.toBe(last);
   });
 });

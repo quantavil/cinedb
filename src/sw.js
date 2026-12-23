@@ -1,5 +1,5 @@
 // Precache the app shell and data; navigations fall back to the cached shell offline.
-// __FILES__ and __VERSION__ are filled in by vite.config.ts at build time.
+// vite.config.ts fills in the file list and cache version at build time.
 const CACHE = 'shell-__VERSION__';
 const FILES = __FILES__;
 
@@ -29,5 +29,6 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).catch(() => caches.match('/')));
     return;
   }
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  // ignoreVary: module scripts send Origin, the precache requests did not
+  e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req)));
 });

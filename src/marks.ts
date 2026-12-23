@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as v from 'valibot';
 import type { Title } from './data.ts';
 
@@ -98,12 +98,25 @@ export function downloadMarks(m: Marks): void {
   URL.revokeObjectURL(url);
 }
 
-/** Marks state, saved on change. `toggle` adds a mark or removes it when the title already has it. */
+/** Marks state, saved on a user change and reloaded when another tab saves. `toggle` adds a mark or removes it when the title already has it. */
 export function useMarks() {
   const [marks, setMarks] = useState<Marks>(loadMarks);
-  useEffect(() => saveMarks(marks), [marks]);
+  // Only a change made here is written: saving on load would erase entries that failed to parse.
+  const dirty = useRef(false);
+  useEffect(() => {
+    if (dirty.current) saveMarks(marks);
+    dirty.current = false;
+  }, [marks]);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY || e.key === null) setMarks(loadMarks());
+    };
+    addEventListener('storage', onStorage);
+    return () => removeEventListener('storage', onStorage);
+  }, []);
 
   const toggle = useCallback((t: Title, m: Mark) => {
+    dirty.current = true;
     setMarks((prev) => {
       const next = { ...prev };
       if (prev[t.id]?.m === m) delete next[t.id];
@@ -118,6 +131,7 @@ export function useMarks() {
   /** Merge an exported file in. Returns how many titles are marked now; throws when the file is not an export. */
   const merge = (text: string) => {
     const next = importJson(text, marks);
+    dirty.current = true;
     setMarks(next);
     return Object.keys(next).length;
   };

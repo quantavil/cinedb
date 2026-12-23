@@ -1,10 +1,7 @@
 import type { Title } from './data.ts';
 import type { Marks } from './marks.ts';
 
-type T = Pick<
-  Title,
-  'id' | 'genres' | 'dir' | 'cast' | 'kw' | 'langs' | 'type' | 'year' | 'rating' | 'votes' | 'meta' | 'rank'
->;
+type Taste = Omit<Title, 'hay'>; // what a mark snapshot also has
 
 export interface Suggestion {
   title: Title;
@@ -17,7 +14,7 @@ const TOP = 40; // sample among this many best scores, so every press can differ
 const TEMP = 0.08; // lower is closer to always the best; higher is closer to random
 
 /** A title's taste features, namespaced. The label is what the reason line shows. */
-const features = (t: T): [string, string][] => [
+const features = (t: Taste): [string, string][] => [
   ...t.genres.map((g): [string, string] => [`g:${g}`, g]),
   ...t.dir.map((d): [string, string] => [`d:${d}`, d]),
   ...t.cast.map((c): [string, string] => [`c:${c}`, c]),
@@ -28,7 +25,7 @@ const features = (t: T): [string, string][] => [
 ];
 
 /** Rating pulled toward 7 when few people voted, then 6 -> 0 and 9 -> 1; metascore, when there is one, counts half. */
-const quality = (t: T) => {
+const quality = (t: Taste) => {
   const m = 8000;
   const bayes = (t.votes * (t.rating / 10) + m * 7) / (t.votes + m);
   const q = Math.min(1, Math.max(0, (bayes - 6) / 3));
@@ -43,14 +40,13 @@ const quality = (t: T) => {
  * `skip` holds ids picked recently. Returns undefined when nothing is left.
  */
 export function surprise(
-  pool: Title[],
   all: Title[],
   marks: Marks,
   skip: ReadonlySet<string> = new Set(),
   now = Date.now(),
   rnd = Math.random,
 ): Suggestion | undefined {
-  const candidates = pool.filter((t) => marks[t.id]?.m !== 's' && !skip.has(t.id));
+  const candidates = all.filter((t) => marks[t.id]?.m !== 's' && !skip.has(t.id));
   if (!candidates.length) return undefined;
 
   // How common each feature is, so liking "Drama" says less than liking one director.
@@ -114,5 +110,5 @@ export function surprise(
         : pick.gem > 0.5
           ? `Hidden gem: ${(pick.t.rating / 10).toFixed(1)} from ${Math.round(pick.t.votes / 1000)}K votes`
           : `Highly rated, and you have not seen it`;
-  return { title: pick.t as Title, why };
+  return { title: pick.t, why };
 }

@@ -19,6 +19,10 @@
   display: flex;
   flex-direction: column;
 }
+/* reopened after a step back: it never visibly left, so it does not slide in again */
+.detail[data-again] {
+  animation: none;
+}
 @media (min-width: 900px) {
   .detail {
     left: auto;
@@ -53,9 +57,22 @@
   align-items: flex-start;
 }
 .top {
+  position: relative;
   display: flex;
   gap: 18px;
   width: 100%;
+}
+/* the poster's colours, washed out behind the heading */
+.top::before {
+  content: '';
+  position: absolute;
+  inset: -20px calc(-1 * var(--pad)) -24px;
+  z-index: -1;
+  background: var(--art) center 30% / cover;
+  filter: blur(36px) saturate(1.4);
+  opacity: 0.22;
+  mask-image: linear-gradient(#000 40%, transparent);
+  pointer-events: none;
 }
 .pic {
   width: min(38%, 200px);
@@ -153,31 +170,18 @@
   border-radius: 999px;
   background: transparent;
   color: var(--dim);
-  font: inherit;
   font-size: 13px;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    color 0.15s,
-    background 0.15s;
 }
 .kws button:hover {
   border-color: var(--gold);
   color: var(--fg);
   background: var(--bg2);
 }
-.kws button:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
 .tag-btn {
   border: 0;
   padding: 0;
   background: transparent;
   color: var(--fg);
-  font: inherit;
-  font-size: inherit;
-  cursor: pointer;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--dim) 35%, transparent);
   text-underline-offset: 3px;
@@ -190,8 +194,6 @@
   text-decoration-color: var(--gold);
 }
 .tag-btn:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
   border-radius: 2px;
 }
 .role {
@@ -225,11 +227,33 @@
   scroll-snap-align: start;
 }
 .more button {
-  display: block;
+  display: grid;
+  gap: 4px;
+  width: 100px;
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  text-align: left;
+}
+.more .name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.more .score-sm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 14px/1 var(--edge);
+  color: var(--dim);
+}
+.more .score-sm svg {
+  width: 12px;
+  height: 12px;
+  color: var(--amber);
 }
 .more img,
 .more .nopic {
@@ -251,4 +275,13 @@
 }
 .why span {
   flex: 1;
+}
+.dh-rank {
+  white-space: nowrap;
+}
+@media (max-width: 499px) {
+  .dh-rank {
+    font-size: 15px;
+    letter-spacing: 0.04em;
+  }
 }

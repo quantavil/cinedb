@@ -12,30 +12,33 @@ const outside = (e: PointerEvent, d: HTMLElement) => {
 /**
  * Opens the dialog as a modal on mount. The browser supplies the top layer, the inert page, focus
  * containment, Esc and the Android back gesture. `onClose` runs when the browser closes it that way; closing
- * through state just unmounts, which fires nothing. Safari has no `closedby`, so a press and release outside
- * the box stands in for light dismiss there.
+ * through state just unmounts, which fires nothing. `onBack` may claim an Esc or back gesture by returning
+ * true, and the dialog opens again. A press outside the box always closes; Safari has no `closedby`, so
+ * there a press and release outside stands in for light dismiss.
  */
-export function useModal(ref: RefObject<HTMLDialogElement | null>, onClose: () => void) {
-  const close = useRef(onClose);
-  close.current = onClose;
+export function useModal(ref: RefObject<HTMLDialogElement | null>, onClose: () => void, onBack?: () => boolean) {
+  const handlers = useRef({ onClose, onBack });
+  handlers.current = { onClose, onBack };
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    // showModal moves focus to the first control; keep a control the children already focused.
-    const had = d.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    // focuses the [autofocus] control, else the first one
     if (!d.open) d.showModal();
-    had?.focus({ preventScroll: true });
 
-    const onNativeClose = () => close.current();
-    d.addEventListener('close', onNativeClose);
     let pressed = false;
+    const onNativeClose = () => {
+      // Reopening, unlike cancelling the close request, also works for several back gestures in a row.
+      if (!pressed && handlers.current.onBack?.()) {
+        d.dataset['again'] = '';
+        d.showModal();
+      } else handlers.current.onClose();
+    };
+    d.addEventListener('close', onNativeClose);
     const down = (e: PointerEvent) => (pressed = outside(e, d));
     const up = (e: PointerEvent) => pressed && outside(e, d) && d.close();
     const polyfill = !('closedBy' in HTMLDialogElement.prototype);
-    if (polyfill) {
-      d.addEventListener('pointerdown', down);
-      d.addEventListener('pointerup', up);
-    }
+    d.addEventListener('pointerdown', down);
+    if (polyfill) d.addEventListener('pointerup', up);
     return () => {
       d.removeEventListener('close', onNativeClose);
       d.removeEventListener('pointerdown', down);

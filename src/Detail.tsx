@@ -4,6 +4,7 @@ import { fmtMins, fmtMoney, fmtRating, fmtVotes, fmtYears, posterUrl, typeLabel,
 import type { Query } from './filter.ts';
 import { Bookmark, Check, Close, Dice, External, Left, Right, Star } from './icons.tsx';
 import type { Mark } from './marks.ts';
+import { Toast, type Message } from './Toast.tsx';
 
 interface Props {
   t: Title;
@@ -12,6 +13,8 @@ interface Props {
   mark: Mark | undefined;
   onMark: (m: Mark) => void;
   onClose: () => void;
+  onBack: () => boolean;
+  toast: Message | null;
   onFilter: (patch: Partial<Query>) => void;
   onStep: (d: -1 | 1) => void;
   /** Why Surprise me chose this title; empty when the title was opened any other way. */
@@ -23,6 +26,20 @@ interface Props {
 
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
+/** Comma-separated names, each one a filter. */
+const Links = ({ names, what, onPick }: { names: string[]; what: string; onPick: (name: string) => void }) => (
+  <>
+    {names.map((name, i) => (
+      <span key={name}>
+        {i > 0 && ', '}
+        <button type="button" class="tag-btn" onClick={() => onPick(name)} aria-label={`Filter by ${what}${name}`}>
+          {name}
+        </button>
+      </span>
+    ))}
+  </>
+);
+
 export function Detail({
   t,
   similar,
@@ -30,6 +47,8 @@ export function Detail({
   mark,
   onMark,
   onClose,
+  onBack,
+  toast,
   onFilter,
   onStep,
   hasPrev,
@@ -39,7 +58,22 @@ export function Detail({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  useModal(dialog, onClose);
+  useModal(dialog, onClose, onBack);
+  // a sideways swipe steps; the screen edges are the system's back gesture, the poster row scrolls itself
+  const swipe = useRef<Touch | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const p = e.touches[0]!;
+    const own = (e.target as Element).closest('.more') || p.clientX < 24 || p.clientX > innerWidth - 24;
+    swipe.current = e.touches.length === 1 && !own ? p : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const from = swipe.current;
+    swipe.current = null;
+    if (!from) return;
+    const dx = e.changedTouches[0]!.clientX - from.clientX;
+    const dy = e.changedTouches[0]!.clientY - from.clientY;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) onStep(dx < 0 ? 1 : -1);
+  };
   useEffect(() => {
     body.current?.scrollTo(0, 0);
   }, [t.id]);
@@ -73,7 +107,7 @@ export function Detail({
           <Close />
         </button>
       </header>
-      <div class="db" ref={body}>
+      <div class="db" ref={body} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {why && (
           <p class="why">
             <Dice /> <span>{why}</span>
@@ -82,7 +116,7 @@ export function Detail({
             </button>
           </p>
         )}
-        <div class="top">
+        <div class="top" style={t.poster ? { '--art': `url("${posterUrl(t.poster, 400)}")` } : undefined}>
           {t.poster && <img class="pic" src={posterUrl(t.poster, 400)} width="200" height="296" alt="" />}
           <div>
             <h2>{t.title}</h2>
@@ -123,19 +157,7 @@ export function Detail({
             <>
               <dt>{t.type === 1 || t.type === 3 ? 'Creator' : 'Director'}</dt>
               <dd>
-                {t.dir.map((d, i) => (
-                  <span key={d}>
-                    {i > 0 && ', '}
-                    <button
-                      type="button"
-                      class="tag-btn"
-                      onClick={() => onFilter({ q: d })}
-                      aria-label={`Filter by ${d}`}
-                    >
-                      {d}
-                    </button>
-                  </span>
-                ))}
+                <Links names={t.dir} what="" onPick={(q) => onFilter({ q })} />
               </dd>
             </>
           )}
@@ -175,33 +197,9 @@ export function Detail({
             <>
               <dt>Made in</dt>
               <dd>
-                {t.countries.map((c, i) => (
-                  <span key={c}>
-                    {i > 0 && ', '}
-                    <button
-                      type="button"
-                      class="tag-btn"
-                      onClick={() => onFilter({ country: c, q: '' })}
-                      aria-label={`Filter by country ${c}`}
-                    >
-                      {c}
-                    </button>
-                  </span>
-                ))}
+                <Links names={t.countries} what="country " onPick={(country) => onFilter({ country, q: '' })} />
                 {t.countries.length > 0 && t.langs.length > 0 && ' · '}
-                {t.langs.map((l, i) => (
-                  <span key={l}>
-                    {i > 0 && ', '}
-                    <button
-                      type="button"
-                      class="tag-btn"
-                      onClick={() => onFilter({ lang: l, q: '' })}
-                      aria-label={`Filter by language ${l}`}
-                    >
-                      {l}
-                    </button>
-                  </span>
-                ))}
+                <Links names={t.langs} what="language " onPick={(lang) => onFilter({ lang, q: '' })} />
               </dd>
             </>
           )}
@@ -223,8 +221,12 @@ export function Detail({
                         decoding="async"
                       />
                     ) : (
-                      <span class="nopic">{s.title}</span>
+                      <span class="nopic" />
                     )}
+                    <span class="name">{s.title}</span>
+                    <span class="score-sm">
+                      <Star /> {fmtRating(s.rating)}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -257,6 +259,7 @@ export function Detail({
           </a>
         </div>
       </div>
+      <Toast msg={toast} />
     </dialog>
   );
 }

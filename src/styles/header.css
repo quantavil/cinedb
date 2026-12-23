@@ -25,6 +25,17 @@
 .brand-name {
   display: none;
 }
+.brand button {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 .logo {
   position: relative;
   width: 26px;
@@ -78,6 +89,20 @@
 }
 .find input::-webkit-search-cancel-button {
   display: none;
+}
+/* our own clear button: the native one is missing in some browsers and tiny on a phone */
+.wipe {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--dim);
 }
 .hint {
   display: none;

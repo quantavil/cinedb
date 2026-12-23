@@ -2,12 +2,13 @@
 .grid {
   list-style: none;
   margin: 0;
-  padding: 16px var(--pad) 48px;
+  padding: 12px var(--pad) 48px;
   display: grid;
   gap: var(--gap);
   grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
 }
 .cell {
+  position: relative;
   min-width: 0;
   /* content-visibility clips paint to the cell, so the cell reaches 12px past the poster to leave room for
      the lift shadow; the margin cancels the padding and clicks in that margin pass through */
@@ -169,4 +170,60 @@
 .pager .count {
   color: var(--dim);
   font-size: 13px;
+}
+
+/* watchlist and seen buttons on the card, for a mouse only */
+.quick {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 2;
+    display: grid;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .cell:hover .quick {
+    opacity: 1;
+  }
+  .cell:hover .mk {
+    visibility: hidden;
+  }
+}
+.quick button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+}
+.quick button[aria-pressed='true'] {
+  background: var(--red);
+}
+.quick button:hover {
+  outline: 2px solid var(--gold);
+}
+.quick svg {
+  width: 16px;
+  height: 16px;
+}
+
+.skeleton li {
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  background: var(--bg2);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    background: var(--bg3);
+  }
 }

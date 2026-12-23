@@ -7,6 +7,8 @@ interface Props {
   titles: Title[];
   marks: Marks;
   onOpen: (t: Title) => void;
+  /** Toggle a mark from the card; `had` is the mark it carried. */
+  onQuick: (t: Title, m: Mark, had: Mark | undefined) => void;
   selected: string | null;
 }
 
@@ -17,6 +19,7 @@ interface CellProps {
   eager: boolean;
   top: boolean;
   onOpen: (t: Title) => void;
+  onQuick: Props['onQuick'];
 }
 
 /**
@@ -28,9 +31,9 @@ class Cell extends Component<CellProps> {
     const p = this.props;
     return (
       n.t !== p.t || n.m !== p.m || n.sel !== p.sel || n.onOpen !== p.onOpen || n.eager !== p.eager || n.top !== p.top
-    );
+    ); // onQuick is stable
   }
-  render({ t, m, sel, eager, top, onOpen }: CellProps) {
+  render({ t, m, sel, eager, top, onOpen, onQuick }: CellProps) {
     return (
       <li class="cell" data-m={m} data-sel={sel ? '' : undefined}>
         <button
@@ -60,6 +63,29 @@ class Cell extends Component<CellProps> {
           </span>
           {m && <span class="mk">{m === 'w' ? <Bookmark fill /> : <Check />}</span>}
         </button>
+        {/* mouse shortcuts; the keyboard has w and s in the title view, so these stay out of the tab order */}
+        <span class="quick">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-pressed={m === 'w'}
+            aria-label={`${m === 'w' ? 'Remove from' : 'Add to'} watchlist: ${t.title}`}
+            title="Watchlist"
+            onClick={() => onQuick(t, 'w', m)}
+          >
+            <Bookmark fill={m === 'w'} />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-pressed={m === 's'}
+            aria-label={`${m === 's' ? 'Unmark as' : 'Mark as'} seen: ${t.title}`}
+            title="Seen"
+            onClick={() => onQuick(t, 's', m)}
+          >
+            <Check />
+          </button>
+        </span>
         <p class="cap">
           <span class="tt">{t.title}</span>
           <span class="yr">{[fmtYears(t), typeLabel(t.type)].filter(Boolean).join(' · ')}</span>
@@ -69,12 +95,21 @@ class Cell extends Component<CellProps> {
   }
 }
 
-export function List({ titles, marks, onOpen, selected }: Props) {
+export function List({ titles, marks, onOpen, onQuick, selected }: Props) {
   return (
     <ol class="grid">
       {titles.map((t, i) => (
         // the first rows are the LCP: no lazy loading, no delay
-        <Cell key={t.id} t={t} m={marks[t.id]?.m} sel={selected === t.id} eager={i < 12} top={i < 4} onOpen={onOpen} />
+        <Cell
+          key={t.id}
+          t={t}
+          m={marks[t.id]?.m}
+          sel={selected === t.id}
+          eager={i < 12}
+          top={i < 4}
+          onOpen={onOpen}
+          onQuick={onQuick}
+        />
       ))}
     </ol>
   );

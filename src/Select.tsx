@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { Pop } from './Pop.tsx';
 import { Chevron } from './icons.tsx';
 
@@ -31,14 +31,14 @@ export function Listbox<T>({ options, value, onPick, label }: ListProps<T>) {
     e.preventDefault();
     all[(to + all.length) % all.length]?.focus();
   };
-  // Land on the current choice so Enter or the arrows work straight away.
-  useEffect(() => {
-    const all = items();
-    (all.find((el) => el.getAttribute('aria-selected') === 'true') ?? all[0])?.focus({ preventScroll: true });
-  }, []);
+  // showModal focuses the autofocus option: the current choice, so Enter or the arrows work straight away.
+  const start = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
   return (
     <div class="list" role="listbox" aria-label={label} ref={box} onKeyDown={onKey}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
@@ -46,7 +46,8 @@ export function Listbox<T>({ options, value, onPick, label }: ListProps<T>) {
             role="option"
             aria-selected={on}
             aria-disabled={o.disabled || undefined}
-            tabIndex={on ? 0 : -1}
+            tabIndex={i === start ? 0 : -1}
+            autofocus={i === start}
             onClick={() => !o.disabled && onPick(o.value)}
           >
             <span>{o.label}</span>
@@ -74,7 +75,7 @@ export function Select<T>({ options, value, onChange, label }: SelectProps<T>) {
         aria-haspopup="listbox"
         aria-expanded={!!at}
         aria-label={`${label}: ${cur?.label ?? ''}`}
-        onClick={(e) => setAt(at ? null : e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => setAt(e.currentTarget.getBoundingClientRect())}
       >
         <span>{cur?.label}</span>
         <Chevron />

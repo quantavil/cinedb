@@ -18,7 +18,7 @@ bunx knip
 2. Never scrape the HTML pages (AWS WAF). Use the GraphQL endpoint (`caching.graphql.imdb.com`, fallback `api.graphql.imdb.com`, header `x-imdb-client-name: imdb-web-next-localized`). GitHub Actions egress works.
 3. Array order in `data/titles.json` IS the popularity rank. Never sort or reorder it. `meterRanking.currentRank` is per type, not global.
 4. Default sort is `POPULARITY ASC`. Verify against the live page before changing.
-5. IMDb caps a query at 10,000 results. With plot and credits, page size max is 500 (1000 fails with "Too much data requested"); the fetcher halves on that error.
+5. IMDb caps a query at 10,000 results. With the full query, fetch 250 a page: 500 times out ("Failing Title.lifetimeGross as timeout imminent") and 1000 fails with "Too much data requested". The fetcher halves on either error.
 6. Dataset = search `title_type=feature,tv_series,tv_movie,tv_miniseries`, `num_votes=5000,`, adult included. No rating floor (1.0–10.0 valid; 0 is rejected by `validate`).
 7. Introspection is disabled. Guard every optional field (`toRow` does).
 8. TMDB ids (`tm`) come from Wikidata SPARQL (`scripts/tmdb.ts`), never from IMDb or a TMDB key. A missing id stays 0 and keeps its previous value; the UI hides anything that needs it.
@@ -42,6 +42,6 @@ bunx knip
 - Filter and search the whole list first, then page (500 per page). Never search only the visible page.
 - Add dependencies only with a reason. No Worker, signals, IndexedDB, virtualization library or PWA plugin unless a measured budget is missed.
 - Service worker `src/sw.js`: the precache list is injected by the plugin in `vite.config.ts`; the cache name changes per build.
-- URL state uses debounced `replaceState`; the detail view uses `pushState` (depth in the state), so Back steps one title and Close leaves.
+- URL state uses debounced `replaceState`; the detail view uses `pushState` (depth in the state), so Back and Esc step one title, and Close or a press outside leaves (`useModal`'s `onBack` reopens the dialog the gesture closed).
 - Marks (`localStorage` `marks`, valibot-validated snapshots) and settings (`settings`) are unversioned. Red is used for marks only.
 - Terms: IMDb forbids public/commercial use of the data. Keep the repo private and the site personal. No secrets in the repo.

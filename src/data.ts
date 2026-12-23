@@ -54,11 +54,22 @@ export interface Dataset extends Dicts {
   total: number;
 }
 
-export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/** Letters that NFD does not split into a base letter and an accent. */
+const PLAIN: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', æ: 'ae', œ: 'oe', ß: 'ss' };
+export const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[øłđæœß]/g, (c) => PLAIN[c]!);
 
-/** Everything a search can hit, except the plot, which is matched on its own (see filter.ts). */
+/** Everything a search can hit, except the plot, which search.ts adds only for exact matching. */
 export const makeHay = (t: Omit<Title, 'hay'>) =>
   norm([t.title, t.orig, t.dir.join(' '), t.cast.join(' '), t.chars.join(' '), t.kw.join(' ')].join(' '));
+
+/** The bitmask of `names` over a dictionary; names it no longer has are dropped. */
+export const maskOf = (dict: string[], names: string[]) =>
+  dict.reduce((m, x, b) => (names.includes(x) ? m | (1 << b) : m), 0);
 
 const pick = (dict: string[], mask: number) => dict.filter((_, b) => mask & (1 << b));
 

@@ -24,7 +24,7 @@ export function Pop({ anchor, label, width = 360, bare, onClose, children }: Pro
   useModal(card, onClose);
   const close = useRef(onClose);
   close.current = onClose;
-  // Read during the first render: children focus themselves in their own effects, which run before ours.
+  // Read during the first render, before showModal moves focus into the card.
   const [opener] = useState(() => document.activeElement);
 
   useEffect(() => {

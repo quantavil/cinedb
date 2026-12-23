@@ -7,7 +7,6 @@ import {
   RATING_MIN,
   SORT_LABEL,
   domains,
-  isDefault,
   ratingSpan,
   voteLabel,
   type MarkFilter,
@@ -93,7 +92,6 @@ export function Toolbar({ q, def, set, dict, count, counts, titles, marks }: Pro
   const dom = useMemo(() => domains(titles), [titles]);
 
   const toggleFacet = (f: Facet, e: MouseEvent) => {
-    if (open === f) return setOpen(null);
     setAnchor((e.currentTarget as HTMLElement).getBoundingClientRect());
     setOpen(f);
   };
@@ -154,12 +152,6 @@ export function Toolbar({ q, def, set, dict, count, counts, titles, marks }: Pro
             </button>
           );
         })}
-        {!isDefault(q, def) && (
-          <button class="pill clear" onClick={() => set({ ...def })}>
-            Clear
-          </button>
-        )}
-        <span class="total">{count} titles</span>
       </nav>
 
       {open && anchor && (

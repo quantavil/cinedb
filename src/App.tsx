@@ -1,23 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Detail } from './Detail.tsx';
 import { List } from './List.tsx';
 import { Pager } from './Pager.tsx';
-import { NO_DICTS, load, makeHay, type Dataset, type Title } from './data.ts';
-import { filterTitles } from './filter.ts';
+import { NO_DICTS, load, makeHay, maskOf, type Dataset, type Title } from './data.ts';
+import { filterTitles, isDefault } from './filter.ts';
 import { PAGE_SIZE, useDetail, usePage, useQueryState, useToast } from './hooks.ts';
-import { Dice, Gear, Search } from './icons.tsx';
-import { downloadMarks, useMarks } from './marks.ts';
+import { Close, Dice, Gear, Search } from './icons.tsx';
+import { downloadMarks, useMarks, type Mark, type Marks } from './marks.ts';
 import { Settings } from './Settings.tsx';
 import { useSettings } from './settings.ts';
 import { surprise } from './surprise.ts';
+import { Toast } from './Toast.tsx';
 import { Toolbar } from './Toolbar.tsx';
 
 /** Titles that dropped out of the top list stay reachable through their mark snapshot. */
-const withOrphans = (data: Dataset, marks: ReturnType<typeof useMarks>['marks']): Title[] => {
+const withOrphans = (data: Dataset, marks: Marks): Title[] => {
   const have = new Set(data.titles.map((t) => t.id));
   const orphans = Object.entries(marks)
     .filter(([id]) => !have.has(id))
-    .map(([, e]): Title => ({ ...e.snap, rank: 0, hay: makeHay(e.snap) }));
+    .map(([, { snap }]): Title => ({
+      ...snap,
+      rank: 0,
+      rankChange: 0,
+      // the dictionaries reorder between refreshes, so the saved bits are rebuilt from the saved names
+      g: maskOf(data.genres, snap.genres),
+      ce: maskOf(data.certs, [snap.cert]),
+      hay: makeHay(snap),
+    }));
   return orphans.length ? [...data.titles, ...orphans] : data.titles;
 };
 
@@ -41,9 +50,34 @@ export function App() {
   const shown = useMemo(() => filterTitles(all, q, marks), [all, q, marks]);
   const detail = useDetail(all, shown);
   const { current, openId } = detail;
-  const { page, pages, from, setPage } = usePage(shown.length, q, current ? shown.indexOf(current) : -1);
+  const focus = current ? shown.indexOf(current) : -1;
+  const { page, pages, from, setPage } = usePage(shown.length, q, focus, focus >= 0 ? openId : null);
+  // after stepping, bring the card into view, which may first need its page to render
+  useEffect(() => {
+    if (!detail.stepped.current) return;
+    const card = document.querySelector(`[data-id="${openId}"]`);
+    if (!card) return;
+    card.scrollIntoView({ block: 'nearest' });
+    detail.stepped.current = false;
+  }, [openId, page]);
+  const onQuick = useCallback(
+    (t: Title, m: Mark, had: Mark | undefined) => {
+      toggle(t, m);
+      const what =
+        m === 'w'
+          ? had === m
+            ? 'Removed from watchlist'
+            : 'Added to watchlist'
+          : had === m
+            ? 'Unmarked'
+            : 'Marked as seen';
+      // toggling the old mark, or the new one when there was none, puts it back
+      flash(`${what}: ${t.title}`, () => toggle(t, had ?? m));
+    },
+    [toggle, flash],
+  );
   const surpriseMe = () => {
-    const go = () => surprise(all, all, marks, recent.current);
+    const go = () => surprise(all, marks, recent.current);
     const pick = go() ?? (recent.current.clear(), go());
     if (!pick) return flash('Nothing left to suggest.');
     recent.current.add(pick.title.id);
@@ -69,7 +103,7 @@ export function App() {
         else if (typing) el.blur();
         return;
       }
-      if (typing || el.closest('.pop')) return;
+      if (settingsOpen || typing || el.closest('.pop')) return;
       if (e.key === 'r' && data) surpriseMe();
       else if (e.key === '/') {
         e.preventDefault();
@@ -110,8 +144,10 @@ export function App() {
         <header class="masthead">
           <div class="bar">
             <h1 class="brand">
-              <span class="logo" aria-hidden="true" />
-              <span class="brand-name">CineDB</span>
+              <button type="button" title="Back to top" onClick={() => scrollTo({ top: 0 })}>
+                <span class="logo" aria-hidden="true" />
+                <span class="brand-name">CineDB</span>
+              </button>
             </h1>
             <label class="find">
               <Search />
@@ -125,9 +161,23 @@ export function App() {
                 value={q.q}
                 onInput={(e) => set({ q: (e.target as HTMLInputElement).value })}
               />
-              <kbd class="hint" aria-hidden="true">
-                /
-              </kbd>
+              {q.q ? (
+                <button
+                  type="button"
+                  class="wipe"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    set({ q: '' });
+                    search.current?.focus();
+                  }}
+                >
+                  <Close />
+                </button>
+              ) : (
+                <kbd class="hint" aria-hidden="true">
+                  /
+                </kbd>
+              )}
             </label>
             <button
               class="icon dice"
@@ -167,19 +217,43 @@ export function App() {
             </button>
           </div>
         ) : !data ? (
-          <div class="state" aria-busy="true">
-            Loading
-          </div>
+          <ol class="grid skeleton" aria-busy="true" aria-label="Loading">
+            {Array.from({ length: 24 }, (_, n) => (
+              <li key={n} />
+            ))}
+          </ol>
         ) : shown.length === 0 ? (
           <div class="state">
-            <p>Nothing matches.</p>
+            {q.mark === 'w' && !counts.w ? (
+              <p>Your watchlist is empty. Bookmark a title to keep it here.</p>
+            ) : q.mark === 's' && !counts.s ? (
+              <p>Nothing marked as seen yet. Tick a title once you have watched it.</p>
+            ) : (
+              <p>Nothing matches.</p>
+            )}
             <button class="btn" onClick={() => set({ ...def })}>
-              Reset filters
+              {(q.mark === 'w' && !counts.w) || (q.mark === 's' && !counts.s) ? 'Browse titles' : 'Reset filters'}
             </button>
           </div>
         ) : (
           <>
-            <List titles={shown.slice(from, from + PAGE_SIZE)} marks={marks} onOpen={detail.open} selected={openId} />
+            <div class="results">
+              <p class="total">
+                {shown.length} {shown.length === 1 ? 'title' : 'titles'}
+              </p>
+              {!isDefault(q, def) && (
+                <button type="button" onClick={() => set({ ...def })}>
+                  Clear
+                </button>
+              )}
+            </div>
+            <List
+              titles={shown.slice(from, from + PAGE_SIZE)}
+              marks={marks}
+              onOpen={detail.open}
+              onQuick={onQuick}
+              selected={openId}
+            />
             <Pager page={page} pages={pages} total={shown.length} onPage={setPage} />
           </>
         )}
@@ -193,6 +267,8 @@ export function App() {
           mark={marks[current.id]?.m}
           onMark={(m) => toggle(current, m)}
           onClose={detail.close}
+          onBack={detail.back}
+          toast={toast}
           onFilter={(patch) => {
             set(patch);
             detail.close();
@@ -204,9 +280,7 @@ export function App() {
           onAnother={surpriseMe}
         />
       )}
-      <div class="toast" role="status">
-        {toast}
-      </div>
+      {!current && <Toast msg={toast} />}
     </div>
   );
 }

@@ -81,10 +81,12 @@ dialog.pop {
   dialog.pop {
     left: var(--x);
     right: auto;
-    top: var(--y);
+    /* an anchor low in a short window would leave no room, so the card moves up over it */
+    --top: min(var(--y), calc(100dvh - 320px));
+    top: var(--top);
     bottom: auto;
     width: var(--w, 360px);
-    max-height: calc(100dvh - var(--y) - 16px);
+    max-height: calc(100dvh - var(--top) - 16px);
     padding: 16px 18px 18px;
     border: 1px solid var(--line);
     border-radius: 16px;
@@ -193,4 +195,19 @@ dialog.pop {
 }
 .toast:empty {
   display: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+.toast button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }

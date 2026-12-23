@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite-plus';
 
@@ -14,8 +15,12 @@ const serviceWorker = () => ({
       '/fonts/barlow-condensed-600.woff2',
       ...Object.keys(bundle).map((f) => `/${f}`),
     ];
-    const version = Buffer.from(files.join()).toString('base64url').slice(-12) + files.length;
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url));
     const src = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8');
+    // Built assets carry a hash in their name; the page and public files do not, so their contents count too.
+    const hash = createHash('sha1').update(files.join()).update(src).update(read('./index.html'));
+    for (const f of files.slice(1)) if (!(f.slice(1) in bundle)) hash.update(read(`./public${f}`));
+    const version = hash.digest('hex').slice(0, 12);
     (this as any).emitFile({
       type: 'asset',
       fileName: 'sw.js',
@@ -27,6 +32,7 @@ const serviceWorker = () => ({
 export default defineConfig({
   oxc: { jsx: { importSource: 'preact' } },
   plugins: [serviceWorker()],
+  lint: { options: { typeAware: true, typeCheck: true } },
   fmt: {
     singleQuote: true,
     printWidth: 120,
