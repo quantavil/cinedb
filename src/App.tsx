@@ -11,7 +11,7 @@ import { Settings } from './Settings.tsx';
 import { useSettings } from './settings.ts';
 import { surprise } from './surprise.ts';
 import { Toast } from './Toast.tsx';
-import { Toolbar } from './Toolbar.tsx';
+import { Tabs, Toolbar } from './Toolbar.tsx';
 
 /** Titles that dropped out of the top list stay reachable through their mark snapshot. */
 const withOrphans = (data: Dataset, marks: Marks): Title[] => {
@@ -149,6 +149,7 @@ export function App() {
                 <span class="brand-name">CineDB</span>
               </button>
             </h1>
+            <Tabs q={q} set={set} counts={counts} />
             <label class="find">
               <Search />
               <input

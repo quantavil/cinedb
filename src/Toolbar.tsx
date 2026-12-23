@@ -86,6 +86,26 @@ function summary(f: Facet, q: Query, def: Query, { genres, certs }: Dicts): [str
   }
 }
 
+/** All, the two common types, and the user's own lists. In the top bar on desktop, in the filter row on a phone. */
+export function Tabs({ q, set, counts }: Pick<Props, 'q' | 'set' | 'counts'>) {
+  const tabs: [string, boolean, Partial<Query>][] = [
+    ['All', !q.types && !q.mark, {}],
+    ['Movies', q.types === 1 && !q.mark, { types: 1 }],
+    ['Series', q.types === SERIES && !q.mark, { types: SERIES }],
+    [`Watchlist${counts.w ? ` ${counts.w}` : ''}`, q.mark === 'w', { mark: 'w' as MarkFilter }],
+    [`Seen${counts.s ? ` ${counts.s}` : ''}`, q.mark === 's', { mark: 's' as MarkFilter }],
+  ];
+  return (
+    <div class="tabs" role="group" aria-label="Show">
+      {tabs.map(([label, on, patch]) => (
+        <button key={label} aria-pressed={on} onClick={() => set({ types: 0, mark: '', ...patch })}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Toolbar({ q, def, set, dict, count, counts, titles, marks }: Props) {
   const [open, setOpen] = useState<Facet | null>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -101,15 +121,6 @@ export function Toolbar({ q, def, set, dict, count, counts, titles, marks }: Pro
     set(patch);
     close();
   };
-
-  const quick = (patch: Partial<Query>) => set({ types: 0, mark: '', ...patch });
-  const tabs: [string, boolean, Partial<Query>][] = [
-    ['All', !q.types && !q.mark, {}],
-    ['Movies', q.types === 1 && !q.mark, { types: 1 }],
-    ['Series', q.types === SERIES && !q.mark, { types: SERIES }],
-    [`Watchlist${counts.w ? ` ${counts.w}` : ''}`, q.mark === 'w', { mark: 'w' as MarkFilter }],
-    [`Seen${counts.s ? ` ${counts.s}` : ''}`, q.mark === 's', { mark: 's' as MarkFilter }],
-  ];
 
   const shared = { q, set, titles, marks };
   const bodies: Record<Facet, JSX.Element> = {
@@ -128,13 +139,7 @@ export function Toolbar({ q, def, set, dict, count, counts, titles, marks }: Pro
   return (
     <>
       <nav class="toolbar" aria-label="Filters">
-        <div class="tabs" role="group" aria-label="Show">
-          {tabs.map(([label, on, patch]) => (
-            <button key={label} aria-pressed={on} onClick={() => quick(patch)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs q={q} set={set} counts={counts} />
         <span class="sep" aria-hidden="true" />
         {FACETS.map(([f]) => {
           const [label, on] = summary(f, q, def, dict);
