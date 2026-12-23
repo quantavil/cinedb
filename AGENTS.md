@@ -44,4 +44,3 @@ bunx knip
 - Service worker `src/sw.js`: the precache list is injected by the plugin in `vite.config.ts`; the cache name changes per build.
 - URL state uses debounced `replaceState`; the detail view uses `pushState` (depth in the state), so Back and Esc step one title, and Close or a press outside leaves (`useModal`'s `onBack` reopens the dialog the gesture closed).
 - Marks (`localStorage` `marks`, valibot-validated snapshots) and settings (`settings`) are unversioned. Red is used for marks only.
-- Terms: IMDb forbids public/commercial use of the data. The repo is public by choice; keep the site personal and non-commercial. No secrets in the repo.
