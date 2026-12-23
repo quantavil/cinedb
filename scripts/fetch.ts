@@ -21,7 +21,7 @@ const arg = (name: string, def: number) => {
 };
 const LIMIT = arg('limit', 5000);
 const MIN_COUNT = process.argv.includes('--limit') ? 1 : arg('min-count', 4800);
-let pageSize = Math.min(arg('page-size', 500), LIMIT);
+let pageSize = Math.min(arg('page-size', 250), LIMIT);
 
 const QUERY = `
 query Search($first: Int!, $after: String) {
@@ -87,16 +87,17 @@ async function page(first: number, after: string | null) {
       return json.data.advancedTitleSearch;
     } catch (e) {
       lastErr = e;
-      if (String(e).includes('Too much data') && pageSize > 50) {
+      // a page too heavy for IMDb fails one of two ways: refused outright, or a resolver timing out
+      if (/Too much data|timeout imminent/.test(String(e)) && pageSize > 50) {
         pageSize = Math.floor(pageSize / 2);
-        first = pageSize;
+        first = Math.min(first, pageSize);
         console.warn(`page too large, retrying with ${pageSize}`);
       }
-      console.warn(`attempt ${attempt + 1} failed: ${e}`);
+      console.warn(`attempt ${attempt + 1} failed: ${String(e)}`);
       await sleep(2000 * 2 ** attempt);
     }
   }
-  throw new Error(`giving up: ${lastErr}`);
+  throw new Error(`giving up: ${String(lastErr)}`);
 }
 
 const rows: Row[] = [];
